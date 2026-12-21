@@ -1,6 +1,6 @@
 # Codex Matrix
 
-[〔→ English〕](#english) · [〔→ 简体中文〕](#简体中文) · [〔→ 繁體中文（臺灣）〕](#繁體中文)
+[〔→ English〕](#english) · [〔→ 简体中文〕](#简体中文)
 
 ## English
 
@@ -21,7 +21,7 @@ At **0% opacity**, the rain clears once and its drawing timer stops. Increasing 
 
 Press **Ctrl + Alt + M** to adjust density, speed and opacity. **Esc** closes the panel. Reset restores 100%, 100% and 26%. Pause applies to this window. Sliders sync between windows sharing the same local storage and persist there. Reduced motion takes priority.
 
-In v1.2.0, choose **English**, **简体中文** or **繁體中文** (Taiwan) in the panel's **Language** menu. Changes apply immediately. The starting language follows the language reported by the Codex client and falls back to English. Your selection is stored locally apart from the rain settings and syncs across panels on the same origin. If local storage is unavailable, the selection applies only to the current session. Resetting the rain settings leaves the language selection in place. Some command-line and installer diagnostics may appear in their original languages.
+In v1.2.0, choose **English**, **简体中文** or **繁體中文** (Traditional Chinese for Taiwan) in the panel's **Language** menu. Changes apply immediately. The starting language follows the language reported by the Codex client and falls back to English. Your selection is stored locally apart from the rain settings and syncs across panels on the same origin. If local storage is unavailable, the selection applies only to the current session. Resetting the rain settings leaves the language selection in place. Some command-line and installer diagnostics may appear in their original languages.
 
 ## Install in one click
 
@@ -102,55 +102,3 @@ v1.2.0 起，可在面板的**语言**菜单中选择 **English**、**简体中�
 安装程序配置依赖和快捷方式。启动器定位商店版应用。主题编辑器校验无关设置是否保留。会话控制器加载字符雨动画，也可生成演示预览。[〔↗ 安装程序〕](Setup.ps1) · [〔↗ 启动器〕](Start-CodexMatrix.ps1) · [〔↗ 主题编辑器〕](restore-theme.py) · [〔↗ 会话控制器〕](launch.mjs) · [〔↗ 字符雨动画〕](matrix-effect.js)
 
 随附的融合像素字体为 zh-Hant 等宽 12px 字体，从 WOFF2 转为 TTF。[〔↗ 融合像素字体〕](https://github.com/TakWolf/fusion-pixel-font) · [〔↗ 字体许可〕](font/OFL.txt) · [〔↗ 上游许可〕](font/LICENSES)
-
----
-
-## 繁體中文
-
-讓 Windows 11 版 Codex 視窗呈現 Matrix 風格的終端機外觀，搭配落下的字元、深綠配色和 Fusion Pixel 字型。字元雨不會遮擋點按或輸入。可只開啟字元雨，或加上一段按 Esc 即可略過的開場動畫。
-
-這是非官方主題，附有 **Restore.cmd**，可還原安裝前備份的外觀設定。上方兩張圖均來自示範頁面，實際亮度和字型呈現會因螢幕及應用程式版本而異。
-
-[〔↗ AI 輔助安裝指南〕](AI-INSTALL.md#ai-輔助安裝指南)
-
-### 即時控制
-
-將**不透明度**調至 **0%** 時，字元雨會清除畫布一次，並停止繪製計時器。調高不透明度或重設即可恢復。視窗隱藏、已暫停或啟用減少動態效果時，仍會保持停止。共用設定的視窗會同步變動，Codex 的工作會繼續執行。
-
-按 **Ctrl + Alt + M** 開啟面板，可調整密度、速度及不透明度。按 **Esc** 關閉面板。重設會將這三項依序恢復為 100%、100% 和 26%。暫停只影響目前的視窗。滑桿設定會儲存在本機，並在共用同一本機儲存空間的視窗之間同步。減少動態效果的設定優先。
-
-從 v1.2.0 起，可在面板的**語言**選單選擇 **English**、**简体中文**或**繁體中文**（臺灣），切換後立即生效。預設採用 Codex 用戶端回報的語言，不支援時會使用英文。語言偏好與字元雨設定分開儲存在本機，並在同源面板間同步。若無法使用本機儲存空間，所選語言僅在目前的工作階段有效。重設字元雨設定會保留所選語言。部分命令列與安裝診斷訊息可能仍以原本的語言顯示。
-
-### 安裝方式
-
-1. 在 Windows 11 x64 安裝 Microsoft Store 版 Codex 並開啟一次。請儲存工作，再從通知區域完全結束 Codex。
-2. 在 GitHub 選擇 **Code → Download ZIP**，將資料夾完整解壓縮。執行前請先檢查指令碼。
-3. 若只要字元雨，請按兩下 **Install.cmd**。若要加入短暫的開場動畫，請改用 **Install-With-Intro.cmd**。按 Esc 可略過開場動畫，啟用減少動態效果時可能不會播放。
-4. 之後請用桌面的 **Codex Matrix Rain** 捷徑啟動。官方捷徑會開啟原本的應用程式。若 Codex 已在執行，請先完全結束，再使用新捷徑。
-
-首次安裝需要網路連線，會從 nodejs.org 和 python.org 下載免安裝版 Node.js 24.24.0 與 Python 3.13.12，並比對兩個 ZIP 檔的 SHA-256 雜湊值與預先指定的值。安裝程式使用 Windows PowerShell 5.1，只會暫時調整該處理程序的執行原則。全域 PATH 和開機啟動設定維持原樣。請保留解壓縮後的資料夾，以便執行 **Restore.cmd**。
-
-### 安裝項目與安全性
-
-| 項目 | 值 |
-| --- | --- |
-| 背景色、文字色、強調色 | `#030603`、`#A9EBBA`、`#38D363` |
-| 介面、內容與程式碼 | Fusion Pixel 12px Mono zh-Hant |
-| 本機指令碼與執行環境 | `%LOCALAPPDATA%\CodexMatrix` |
-| 外觀備份 | `%USERPROFILE%\.codex\matrix-original-appearance.json`。若已設定 `CODEX_HOME`，則使用該資料夾。 |
-| 字型 | 目前使用者的 Windows 字型資料夾，並在 HKCU 登錄 |
-
-啟動器會重新套用 `config.toml` 的主題設定，透過隨機選用的本機回送偵錯連接埠及 Chrome DevTools Protocol，在 Microsoft Store 版 Codex 加入 Canvas 動畫圖層。啟動器會檢查連接埠所屬的處理程序，並在主畫面重新載入時嘗試重新連線。**同一部電腦上的其他程式可能透過這個連接埠存取目前的工作階段。** 請僅在可信任的個人電腦上使用。完全結束 Codex 即可關閉連接埠。指令碼不會修改官方應用程式套件，也不會上傳對話。
-
-### 還原與疑難排解
-
-- 完全結束 Codex，按兩下 **Restore.cmd**，再從官方捷徑啟動。這會還原首次備份的外觀設定，並移除本工具建立的捷徑。字型、執行環境及備份會保留。若不再需要，可移除 CodexMatrix 專用資料夾。確認其他應用程式無須使用該字型後，再從 Windows 設定解除安裝字型。
-- 若要關閉已啟用的開場動畫，請刪除 `%LOCALAPPDATA%\CodexMatrix\intro.on`。開場動畫有時會在視窗出現前播完。
-- 若更新或切換帳號後字元雨消失，請從通知區域完全結束應用程式，再使用新捷徑開啟。檢查開機啟動項目是否衝突，以及 Windows 動畫設定。若應用程式版面或套件有變更，可能需要更新啟動器。
-- 下載失敗時請檢查網路連線，並保留雜湊值驗證步驟。若寫入設定失敗，請在本機檢查 TOML 語法。請勿公開完整設定或登入資料。
-
-### 原始檔案
-
-安裝程式會設定相依項目與捷徑。啟動器會尋找 Microsoft Store 版應用程式。主題編輯器會確認其他設定仍完整保留。工作階段控制器會載入字元雨動畫，也可以產生示範預覽。[〔↗ 安裝程式〕](Setup.ps1) · [〔↗ 啟動器〕](Start-CodexMatrix.ps1) · [〔↗ 主題編輯器〕](restore-theme.py) · [〔↗ 工作階段控制器〕](launch.mjs) · [〔↗ 字元雨動畫〕](matrix-effect.js)
-
-隨附的 Fusion Pixel 字型為 zh-Hant 等寬 12px 字型，已從 WOFF2 轉成 TTF。[〔↗ Fusion Pixel 字型〕](https://github.com/TakWolf/fusion-pixel-font) · [〔↗ OFL 字型授權〕](font/OFL.txt) · [〔↗ 上游授權聲明〕](font/LICENSES)
