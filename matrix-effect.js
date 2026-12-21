@@ -7,7 +7,7 @@
 
     const host = document.createElement('div');
     host.id = id;
-    host.dataset.rainVersion = '1.1.1';
+    host.dataset.rainVersion = '1.2.0';
     host.setAttribute('aria-hidden', 'true');
     host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden';
     const shadow = host.attachShadow({ mode: 'closed' });
@@ -36,7 +36,19 @@
     const meter = document.createElement('div');
     meter.className = 'meter';
     const hint = document.createElement('small');
-    hint.textContent = 'Esc · Skip / 跳过';
+    const langKey='codex-matrix.language.v1';
+    const copy={
+        en:{title:'Matrix rain',language:'Language',skip:'Skip',density:'Density',speed:'Speed',opacity:'Opacity',close:'Close',pause:'Pause',resume:'Resume',reset:'Reset',reduced:'Reduced motion is enabled',temporary:'This session only'},
+        'zh-CN':{title:'Matrix 字符雨',language:'语言',skip:'跳过',density:'密度',speed:'速度',opacity:'不透明度',close:'关闭',pause:'暂停',resume:'继续',reset:'重置',reduced:'系统已启用减少动态效果',temporary:'仅本次生效'},
+        'zh-TW':{title:'Matrix 字元雨',language:'語言',skip:'略過',density:'密度',speed:'速度',opacity:'不透明度',close:'關閉',pause:'暫停',resume:'繼續',reset:'重設',reduced:'系統已啟用減少動態效果',temporary:'僅本次有效'}
+    };
+    const preferred=globalThis.navigator?.language || 'en';
+    const fallback=/^zh-(TW|HK|MO|Hant|CHT)\b/i.test(preferred)?'zh-TW':/^zh\b/i.test(preferred)?'zh-CN':'en';
+    const locale=value=>Object.hasOwn(copy,value)?value:fallback;
+    let language=fallback;
+    try{language=locale(localStorage.getItem(langKey))}catch{}
+    let words=copy[language];
+    hint.textContent='Esc · '+words.skip;
     intro.append(title, meter, hint);
     shadow.append(intro, canvas);
     document.body.append(host);
@@ -59,10 +71,10 @@
     let last = 0;
     let introTimer = 0;
 
-    // Persist only three numbers. Same-origin Codex panes share updates.
+    // Keep the three numeric settings separate from the UI language.
     const key = 'codex-matrix.rain.v1';
     const defs = [
-        ['density','Density  密度',25,200], ['speed','Speed  速度',10,300], ['opacity','Opacity  透明度',0,100]
+        ['density',25,200], ['speed',10,300], ['opacity',0,100]
     ];
     const defaults = { density:100, speed:100, opacity:26 };
     let settings = {...defaults};
@@ -80,7 +92,7 @@
       header{font-size:17px;font-weight:600;margin-bottom:15px}
       output{color:#81e6aa;font:14px Consolas,monospace}
       input{width:100%;margin:6px 0 15px;accent-color:#5fe79c}
-      button{cursor:pointer;border:1px solid #366b4d;color:inherit;background:#173624;border-radius:7px;padding:6px 10px}
+      select{font:inherit;padding:4px 8px;background:#10281c;color:inherit;border:1px solid #366b4d;border-radius:6px} button{cursor:pointer;border:1px solid #366b4d;color:inherit;background:#173624;border-radius:7px;padding:6px 10px}
       button:hover{background:#25583a} small{display:block;color:#a0c9b0;margin-top:12px}
     `);
     ui.adoptedStyleSheets=[sheet];
@@ -91,31 +103,60 @@
         return node;
     }
     const card=el('section',ui);
-    card.setAttribute('role','dialog');card.setAttribute('aria-label','Matrix rain');
-    const header=el('header',card,'Matrix · 字符雨');
+    card.setAttribute('role','dialog');
+    const header=el('header',card);
+    const heading=el('span',header);
     function close(){
         controls.hidden=true;
         if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
     }
-    el('button',header,'Close  关闭').onclick=close;
-    const sliders=defs.map(([name,title,min,max])=>{
-        const label=el('label',card,title), out=el('output',label);
+    const closeButton=el('button',header);closeButton.onclick=close;
+    const langRow=el('label',card);
+    langRow.style.marginBottom='15px';
+    const langLabel=el('span',langRow);
+    const select=el('select',langRow);
+    for(const [code,name] of [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文']]){
+        el('option',select,name).value=code;
+    }
+    const sliders=defs.map(([name,min,max])=>{
+        const label=el('label',card),caption=el('span',label),out=el('output',label);
         const field=el('input',card);
         field.type='range';field.id=name;label.htmlFor=name;field.min=min;field.max=max;
         field.oninput=()=>{settings[name]=Number(field.value);refresh(true,name==='density')};
-        return {field,out,name};
+        return {field,out,name,caption};
     });
     const footer=el('footer',card);
-    el('button',footer,'Reset  重置').onclick=()=>{settings={...defaults};refresh(true,true)};
+    const resetButton=el('button',footer);
+    resetButton.onclick=()=>{settings={...defaults};refresh(true,true)};
     const pauseButton=el('button',footer);
     pauseButton.onclick=()=>{paused=!paused;updateMotion();refresh(false,false)};
     const hintLine=el('small',card);
+    function translate(value){
+        language=locale(value);words=copy[language];
+        card.lang=language;
+        card.setAttribute('aria-label',words.title);
+        heading.textContent=words.title;
+        closeButton.textContent=words.close;
+        resetButton.textContent=words.reset;
+        pauseButton.textContent=paused?words.resume:words.pause;
+        hint.textContent='Esc · '+words.skip;
+        langLabel.textContent=words.language;
+        select.setAttribute('aria-label',words.language);
+        select.value=language;
+        for(const {caption,name} of sliders)caption.textContent=words[name];
+        hintLine.textContent=preference.matches?words.reduced:'Ctrl + Alt + M   ·   Esc';
+    }
+    select.onchange=()=>{
+        translate(select.value);
+        try{localStorage.setItem(langKey,language)}catch{hintLine.textContent=words.temporary}
+    };
+    translate(language);
     document.body.append(controls);
     function refresh(save,resize){
         sliders.forEach(({field,name,out})=>{field.value=settings[name];out.value=settings[name]+'%'});
-        pauseButton.textContent=paused?'Resume  继续':'Pause  暂停';
-        hintLine.textContent=preference.matches?'Reduced motion · 系统已减少动态效果':'Ctrl + Alt + M   ·   Esc';
-        if(save)try{localStorage.setItem(key,JSON.stringify(settings))}catch{hintLine.textContent='Session only · 仅本次生效'}
+        pauseButton.textContent=paused?words.resume:words.pause;
+        hintLine.textContent=preference.matches?words.reduced:'Ctrl + Alt + M   ·   Esc';
+        if(save)try{localStorage.setItem(key,JSON.stringify(settings))}catch{hintLine.textContent=words.temporary}
         if(resize)size();
         if(settings.opacity===0)stopDrawing();
         else if(width && height)wake();
@@ -123,7 +164,7 @@
     function readOptions(data){
         let options;
         try{options=JSON.parse(data)}catch{}
-        for(const [name,,lo,hi] of defs){
+        for(const [name,lo,hi] of defs){
             const n=options?.[name];
             settings[name]=Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):defaults[name];
         }
@@ -131,6 +172,7 @@
     }
     try{readOptions(localStorage.getItem(key))}catch{readOptions(null)}
     window.addEventListener('storage',e=>{
+        if(e.key===langKey){translate(e.newValue);return}
         if(e.key!==key)return;
         const density=settings.density;
         readOptions(e.newValue);
