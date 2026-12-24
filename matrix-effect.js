@@ -7,7 +7,7 @@
 
     const host = document.createElement('div');
     host.id = id;
-    host.dataset.rainVersion = '1.2.0';
+    host.dataset.rainVersion = '1.3.0';
     host.setAttribute('aria-hidden', 'true');
     host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden';
     const shadow = host.attachShadow({ mode: 'closed' });
@@ -15,15 +15,15 @@
     effect.replaceSync(`
       canvas { position:absolute;inset:0;width:100%;height:100% }
       .intro { position:absolute;inset:0;display:grid;place-content:center;text-align:center;
-        background:radial-gradient(ellipse at center,#0a1d10 0%,#030603 66%);
+        background:radial-gradient(ellipse 48% 55% at center,#0b2619 0%,#04110a 58%,#030603 100%);
         color:#A9EBBA;font:16px "Fusion Pixel 12px Mono zh-Hant",Consolas,monospace;
         transition:opacity .32s ease; }
       .intro[data-done] { opacity:0 }
-      .title { font-size:clamp(38px,8vw,106px); letter-spacing:.22em;
+      .title { font-size:clamp(28px,8vw,106px); letter-spacing:.22em;
         margin-inline-start:.22em; text-shadow:0 0 32px #38d36370; }
-      .meter { height:1px;background:#163c24;margin-top:18px;overflow:hidden }
+      .meter { height:1px;background:#225338;margin-top:18px;overflow:hidden }
       .meter::after { content:"";display:block;height:1px;width:100%;background:#38D363;
-        transform-origin:left;animation:fill .86s cubic-bezier(.2,.65,.3,1) both }
+        transform-origin:center;animation:fill .86s cubic-bezier(.2,.65,.3,1) both }
       .intro small { margin-top:13px;color:#8abf98;letter-spacing:.10em }
       @keyframes fill { from { transform:scaleX(0) } to { transform:scaleX(1) } }
     `);
@@ -58,9 +58,142 @@
     }
 
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
-    const symbols = '0123456789ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ+/<>:';
-    const randomGlyph = () => symbols[Math.floor(Math.random() * symbols.length)];
-    let columns = [];
+    // Rain engine: each stream writes into fixed cells, with a fractional
+    // hand-off between the two leading glyphs. No text or window content is read.
+    const pools = {
+        kana:'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜｦﾝｧｨｩｪｫｬｭｮｯ',
+        digits:'0123456789', signs:'+-*/=<>:;|[]{}#%!?~', hex:'ABCDEF'
+    };
+    // Each pair is a different shape, so the switches have a visible effect.
+    const forms=[
+        '云风电龙门辉雾梦树叶蓝绿银镜时间线网声万众变点闪灯环虚数轨迹飞鱼归远长画书尘鸟听静轮转绮',
+        '雲風電龍門輝霧夢樹葉藍綠銀鏡時間線網聲萬眾變點閃燈環虛數軌跡飛魚歸遠長畫書塵鳥聽靜輪轉綺'
+    ];
+    function repertoire(options) {
+        const custom=Array.from(new Set(options.custom || ''));
+        const chinese=Array.from(new Set((options.simplified?forms[0]:'')+(options.traditional?forms[1]:'')));
+        return {custom,chinese,wide:chinese.length>0 || custom.some(c=>c.codePointAt(0)>255 && !/[ｦ-ﾟ]/.test(c))};
+    }
+    function glyph(set,last) {
+        const pick=chars=>chars[Math.floor(Math.random()*chars.length)];
+        let next;
+        for(let i=0;i<3;i++) {
+            if(set.chinese.length && Math.random()<.18) next=pick(set.chinese);
+            else if(set.custom.length) next=pick(set.custom);
+            else {
+                const roll=Math.random();
+                next=pick(roll<.6?pools.kana:roll<.82?pools.digits:roll<.95?pools.signs:pools.hex);
+            }
+            if(next!==last) break;
+        }
+        return next;
+    }
+    const layers = [
+        {px:12,pitch:15,min:9,span:7,rate:3.1,shine:.62},
+        {px:14,pitch:17,min:12,span:9,rate:5.0,shine:.86},
+        {px:16,pitch:19,min:15,span:11,rate:6.4,shine:1}
+    ];
+    const typeface='"Fusion Pixel 12px Mono zh-Hant", Consolas, monospace';
+    const tones=['#26B47F','#39DC87','#56EF93'];
+    function newField(w,h,density,set,old) {
+        const ideal=(w<620?25:22)*100/density;
+        const count=Math.max(1,Math.min(400,Math.floor(w/Math.max(set.wide?18:11,ideal))));
+        const gap=w/count;
+        const streams=[];
+        for(let n=0;n<count;n++) {
+            const prev=old?.streams[n];
+            const lane=(n+.5)/count;
+            const edge=Math.abs(lane-.5)*2;
+            const depth=prev?.depth ?? (Math.random()<.29?0:Math.random()<.65?1:2);
+            const layer=layers[depth];
+            const s=prev || {depth, y:(Math.random()*(h+150)-50)/layer.pitch, offset:Math.random(),
+                rate:layer.rate*(.76+Math.random()*.53),light:.80+Math.random()*.20,
+                len:layer.min+Math.floor(Math.random()*layer.span),trail:[]};
+            if(!prev || old.set!==set) {
+                s.trail=[];
+                for(let j=0;j<s.len;j++)s.trail.push(glyph(set,s.trail[j-1]));
+            }
+            s.x=gap*(n+.5);
+            s.weight=layer.shine*s.light*(.29+1.38*edge*edge);
+            s.font=layer.px+'px '+typeface;
+            streams.push(s);
+        }
+        return {w,h,streams,set};
+    }
+
+    function renderField(ctx,field,dt,settings,opening,ratio) {
+        const {w,h,streams,set}=field;
+        if(settings.opacity<=0 || !w || !h)return;
+        const snap=n=>Math.round(n*ratio)/ratio;
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        for(const s of streams) {
+            const layer=layers[s.depth];
+            const before=Math.floor(s.y);
+            s.y+=dt*s.rate*settings.speed/100;
+            const front=Math.floor(s.y);
+            if((front-s.len)*layer.pitch>h){
+                s.y=-1-Math.random()*7;
+                s.rate=layer.rate*(.76+Math.random()*.53);
+                continue;
+            }
+            for(let j=before;j<front;j++) {
+                s.trail.pop();
+                s.trail.unshift(glyph(set,s.trail[0]));
+                if(Math.random()<.22) {
+                    const k=2+Math.floor(Math.random()*(s.len-3));
+                    s.trail[k]=glyph(set,s.trail[k-1]);
+                }
+            }
+            const f=s.y-front;
+            const blend=f*f*(3-2*f);
+            const x=snap(s.x);
+            const distance=Math.abs(x-w/2);
+            const face=Math.max(.025,Math.min(1,(distance-Math.min(260,w*.195))/Math.max(36,w*.115)));
+            const base=settings.opacity*.01*s.weight;
+            const flash=opening*(.55+.40*layer.shine)*Math.min(1,settings.opacity/26);
+            ctx.font=s.font;
+            for(let j=0;j<s.len;j++) {
+                const y=snap((front-j+s.offset)*layer.pitch);
+                if(y<0 || y>=h)continue;
+                const top=Math.min(1,.36+y/118);
+                const bottom=Math.min(1,.38+(h-y)/110);
+                const clearTitle=Math.min(1,face+Math.max(0,Math.abs(y-h/2)-76)/100);
+                const gain=base*top*bottom*(1-opening)+flash*clearTitle*s.light;
+                const power=j===0 ? blend :
+                    j===1 ? 1-.15*blend : .85*(1-(j-2+f)/(s.len-1))**1.63;
+                const alpha=Math.min(1,gain*power);
+                if(alpha<.004)continue;
+                const leading=j===0 || (j===1 && f<.40);
+                if(leading && alpha>.15 && ctx.createRadialGradient) {
+                    // Reuse a tiny phosphor falloff. No per-glyph blur filters.
+                    if(!field.glow){
+                        const stamp=document.createElement('canvas');
+                        stamp.width=stamp.height=40;
+                        const brush=stamp.getContext('2d');
+                        const halo=brush.createRadialGradient(20,20,0,20,20,20);
+                        halo.addColorStop(0,'#58ffb655');
+                        halo.addColorStop(.48,'#35e99619');
+                        halo.addColorStop(1,'#1dbc8400');
+                        brush.fillStyle=halo;brush.fillRect(0,0,40,40);
+                        field.glow=stamp;
+                    }
+                    ctx.globalAlpha=Math.min(1,(alpha-.15)*1.7);
+                    ctx.drawImage(field.glow,x-12,y-12,24,24);
+                }
+                ctx.fillStyle=leading?'#CCFFE0':j<3?'#80FFB8':tones[s.depth];
+                ctx.globalAlpha=alpha;
+                ctx.fillText(s.trail[j],x,y);
+            }
+        }
+        ctx.globalAlpha=1;
+    }
+    // End rain engine
+    let field,library,ratio=1,fade=0;
+    function rebuildGlyphs(){
+        library=repertoire(glyphOptions);
+        if(width && height)size();
+    }
     let width = 0;
     let height = 0;
     let introActive = !globalThis.__localMatrixSkipIntro && !preference.matches;
@@ -80,19 +213,28 @@
     let settings = {...defaults};
     let previousFocus;
     const controls = document.createElement('div');
-    controls.style.cssText='position:fixed;right:16px;top:58px;z-index:2147483001;width:min(305px,92vw);pointer-events:auto';
+    controls.style.cssText='position:fixed;right:16px;top:58px;z-index:2147483001;width:min(325px,calc(100vw - 32px));pointer-events:auto';
     controls.id = 'local-codex-matrix-controls';
     controls.hidden = true;
     const ui=controls.attachShadow({mode:'open'});
     const sheet=new CSSStyleSheet();
     sheet.replaceSync(`
-      section{background:#091811;color:#dafbe4;color-scheme:dark;border:1px solid #357459;border-radius:15px;
+      section{background:linear-gradient(155deg,#0d2119,#08150f 36%);color:#dafbe4;color-scheme:dark;
+        border:1px solid #326349;border-radius:14px;box-sizing:border-box;max-height:calc(100vh - 74px);
+        overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#326349 transparent;
         padding:18px;box-shadow:0 10px 40px #0007;font:14px/1.4 "Segoe UI",sans-serif}
       header,label,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
       header{font-size:17px;font-weight:600;margin-bottom:15px}
+      header span{display:flex;align-items:center;gap:9px}
+      header span::before{content:"";width:3px;height:14px;background:#70f5b1;box-shadow:5px -3px #37b888,10px 2px #257558;margin-right:9px}
+      header button{background:transparent;font-size:13px}
+      :is(input,select,button):focus-visible{outline:2px solid #9cfdc4;outline-offset:3px}
+      input[type=range]{display:block;cursor:pointer;box-sizing:border-box}
+      footer{border-top:1px solid #244533;padding-top:12px}
+      footer+small{text-align:center;font-size:12px}
       output{color:#81e6aa;font:14px Consolas,monospace}
       input{width:100%;margin:6px 0 15px;accent-color:#5fe79c}
-      select{font:inherit;padding:4px 8px;background:#10281c;color:inherit;border:1px solid #366b4d;border-radius:6px} button{cursor:pointer;border:1px solid #366b4d;color:inherit;background:#173624;border-radius:7px;padding:6px 10px}
+      select{font:inherit;cursor:pointer;padding:4px 8px;background:#10281c;color:inherit;border:1px solid #366b4d;border-radius:6px} button{cursor:pointer;border:1px solid #366b4d;color:inherit;background:#173624;border-radius:7px;padding:6px 10px}
       button:hover{background:#25583a} small{display:block;color:#a0c9b0;margin-top:12px}
     `);
     ui.adoptedStyleSheets=[sheet];
@@ -127,12 +269,12 @@
     });
     const footer=el('footer',card);
     const resetButton=el('button',footer);
-    resetButton.onclick=()=>{settings={...defaults};refresh(true,true)};
+    resetButton.onclick=()=>{settings={...defaults};resetGlyphs();refresh(true,true)};
     const pauseButton=el('button',footer);
     pauseButton.onclick=()=>{paused=!paused;updateMotion();refresh(false,false)};
     const hintLine=el('small',card);
     function translate(value){
-        language=locale(value);words=copy[language];
+        language=locale(value);words=copy[language];translateGlyphs(language);
         card.lang=language;
         card.setAttribute('aria-label',words.title);
         heading.textContent=words.title;
@@ -150,6 +292,141 @@
         translate(select.value);
         try{localStorage.setItem(langKey,language)}catch{hintLine.textContent=words.temporary}
     };
+    const glyphKey='codex-matrix.glyphs.v1';
+    const glyphLimit=128;
+    const glyphDefaults={simplified:false,traditional:false,custom:''};
+    const invisibleGlyph=/[\p{White_Space}\p{Cc}\p{Cf}\p{Cs}\p{M}\p{Default_Ignorable_Code_Point}]/u;
+    const glyphCopy={
+        en:{script:'Chinese characters',simplified:'Simplified',traditional:'Traditional',custom:'Custom characters',apply:'Apply',blank:'Blank uses default characters',saved:'Applied',temporary:'Applied for this session only'},
+        'zh-CN':{script:'汉字',simplified:'简体汉字',traditional:'繁体汉字',custom:'自定义字符',apply:'应用',blank:'留空使用默认字符',saved:'已应用',temporary:'仅本次会话生效'},
+        'zh-TW':{script:'漢字',simplified:'簡體漢字',traditional:'繁體漢字',custom:'自訂字元',apply:'套用',blank:'留空使用預設字元',saved:'已套用',temporary:'僅本次工作階段有效'}
+    };
+    let glyphOptions={...glyphDefaults};
+    let glyphNotice='blank';
+    let glyphComposing=false;
+
+    const glyphPanel=document.createElement('div');
+    glyphPanel.className='glyph-panel';
+    footer.before(glyphPanel);
+    const scriptRow=el('div',glyphPanel);
+    scriptRow.className='glyph-scripts';
+    scriptRow.setAttribute('role','group');
+    const glyphToggles=['simplified','traditional'].map(name=>{
+        const label=el('label',scriptRow);
+        const field=el('input',label);
+        field.type='checkbox';
+        field.name=name;
+        field.onchange=()=>saveGlyphs({...glyphOptions,[name]:field.checked},false);
+        return {name,field,caption:el('span',label)};
+    });
+    const customRow=el('div',glyphPanel);
+    customRow.className='glyph-custom';
+    const glyphField=el('input',customRow);
+    glyphField.type='text';
+    glyphField.value='';
+    glyphField.spellcheck=false;
+    glyphField.dir='auto';
+    glyphField.setAttribute('autocomplete','off');
+    glyphField.setAttribute('autocapitalize','off');
+    glyphField.setAttribute('aria-describedby','matrix-glyph-note');
+    glyphField.addEventListener('compositionstart',()=>{glyphComposing=true});
+    glyphField.addEventListener('compositionend',()=>{glyphComposing=false});
+    glyphField.addEventListener('blur',()=>{glyphComposing=false});
+    glyphField.oninput=()=>setGlyphNotice('blank');
+    const glyphApply=el('button',customRow);
+    glyphApply.type='button';
+    glyphApply.onclick=()=>{
+        if(!glyphComposing)saveGlyphs({...glyphOptions,custom:cleanGlyphs(glyphField.value)},true);
+    };
+    const glyphNote=el('small',glyphPanel);
+    glyphNote.id='matrix-glyph-note';
+    glyphNote.setAttribute('aria-live','polite');
+    for(const name of ['beforeinput','input','change','compositionstart','compositionupdate','compositionend','keypress','keyup']){
+        glyphPanel.addEventListener(name,event=>event.stopPropagation());
+    }
+
+    const glyphSheet=new CSSStyleSheet();
+    glyphSheet.replaceSync(`
+      .glyph-panel{border-top:1px solid #29533b;margin:-2px 0 11px;padding-top:8px}
+      .glyph-scripts,.glyph-custom{display:flex;align-items:center;gap:8px}
+      .glyph-scripts{flex-wrap:wrap;column-gap:14px;margin-bottom:7px}
+      .glyph-scripts label{min-width:0;justify-content:flex-start;cursor:pointer;font-size:13px}
+      .glyph-scripts input{width:14px;height:14px;margin:0;flex:none}
+      .glyph-custom input{box-sizing:border-box;flex:1;min-width:0;margin:0;padding:5px 8px;
+        background:#10251a;color:inherit;border:1px solid #366b4d;border-radius:6px;font:inherit}
+      .glyph-custom input::placeholder{color:#a0c9b0}
+      .glyph-custom button{flex:none}
+      .glyph-panel :is(input,button):focus-visible{outline:2px solid #81e6aa;outline-offset:2px}
+      .glyph-panel small{margin-top:4px;min-height:1.4em}
+    `);
+    ui.adoptedStyleSheets=[...ui.adoptedStyleSheets,glyphSheet];
+
+    function cleanGlyphs(value){
+        const unique=new Set();
+        if(typeof value==='string')for(const glyph of value){
+            if(!invisibleGlyph.test(glyph))unique.add(glyph);
+            if(unique.size===glyphLimit)break;
+        }
+        return [...unique].join('');
+    }
+
+    function readGlyphs(raw){
+        let value;
+        try{value=JSON.parse(raw)}catch{}
+        return {
+            simplified:value?.simplified===true,
+            traditional:value?.traditional===true,
+            custom:cleanGlyphs(value?.custom)
+        };
+    }
+
+    function setGlyphNotice(notice){
+        glyphNotice=notice;
+        glyphNote.textContent=glyphCopy[language][notice];
+    }
+
+    function translateGlyphs(value){
+        const labels=glyphCopy[value];
+        scriptRow.setAttribute('aria-label',labels.script);
+        for(const {name,caption} of glyphToggles)caption.textContent=labels[name];
+        glyphField.setAttribute('aria-label',labels.custom);
+        glyphField.placeholder=labels.custom;
+        glyphApply.textContent=labels.apply;
+        glyphNote.textContent=labels[glyphNotice];
+    }
+
+    function updateGlyphs(next,replaceDraft){
+        const previous=glyphOptions;
+        glyphOptions=next;
+        for(const {name,field} of glyphToggles)field.checked=next[name];
+        if(replaceDraft || (!glyphComposing && glyphField.value===previous.custom))glyphField.value=next.custom;
+        if(previous.custom!==next.custom || previous.simplified!==next.simplified || previous.traditional!==next.traditional){
+            rebuildGlyphs();
+        }
+    }
+
+    function saveGlyphs(next,replaceDraft){
+        updateGlyphs(next,replaceDraft);
+        try{
+            localStorage.setItem(glyphKey,JSON.stringify(next));
+            setGlyphNotice(replaceDraft?'saved':'blank');
+        }catch{setGlyphNotice('temporary')}
+    }
+
+    function resetGlyphs(){
+        saveGlyphs({...glyphDefaults},true);
+    }
+
+    try{glyphOptions=readGlyphs(localStorage.getItem(glyphKey))}catch{}
+    glyphField.value=glyphOptions.custom;
+    for(const {name,field} of glyphToggles)field.checked=glyphOptions[name];
+    rebuildGlyphs();
+    window.addEventListener('storage',event=>{
+        if(event.key===glyphKey || event.key===null){
+            updateGlyphs(readGlyphs(event.newValue),false);
+            setGlyphNotice('blank');
+        }
+    });
     translate(language);
     document.body.append(controls);
     function refresh(save,resize){
@@ -179,6 +456,7 @@
         if(density!==settings.density)size();
     });
     window.addEventListener('keydown',e=>{
+        if(glyphComposing || e.isComposing || e.keyCode===229 || e.getModifierState?.('AltGraph'))return;
         if(e.code==='KeyM'&&e.ctrlKey&&e.altKey&&!e.shiftKey&&!e.repeat){
             e.preventDefault();e.stopImmediatePropagation();
             if(!controls.hidden){close();return}
@@ -188,11 +466,17 @@
             e.preventDefault();e.stopImmediatePropagation();close();
         }
     },true);
-    controls.addEventListener('keydown',e=>e.stopPropagation());
+    controls.addEventListener('keydown',e=>{
+        e.stopPropagation();
+        if(ui.activeElement===glyphField && e.key==='Enter' && !e.isComposing && !glyphComposing && e.keyCode!==229){
+            e.preventDefault();glyphApply.click();
+        }
+    });
 
     function finishIntro() {
         if (!introActive) return;
         introActive = false;
+        fade=paused||preference.matches||settings.opacity===0?0:1;
         host.dataset.phase = 'background';
         clearTimeout(introTimer);
         intro.setAttribute('data-done', '');
@@ -200,26 +484,23 @@
     }
 
     function size() {
-        width = host.clientWidth;
-        height = host.clientHeight;
-        const ratio = Math.min(devicePixelRatio || 1, 1.5);
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
-        painted = false;
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        ctx.font = '15px "Fusion Pixel 12px Mono zh-Hant", Consolas, monospace';
-        const gap = (width >= 900 ? 23 : 27) * 100 / settings.density;
-        columns = Array.from({ length: Math.ceil(width / gap) }, (_, index) => ({
-            x: index * gap + 6,
-            y: Math.random() * (height + 250) - 150,
-            speed: 44 + Math.random() * 139,
-            tail: Array.from({ length: 8 + Math.floor(Math.random() * 12) }, randomGlyph)
-        }));
+        width=host.clientWidth;
+        height=host.clientHeight;
+        if(!width || !height){stopDrawing();return}
+        const dpr=Math.min(devicePixelRatio||1,1.5);
+        if(!field || field.w!==width || field.h!==height || dpr!==ratio) {
+            ratio=dpr;
+            canvas.width=Math.round(width*ratio);
+            canvas.height=Math.round(height*ratio);
+            painted=false;
+            ctx.setTransform(ratio,0,0,ratio,0,0);
+        }
+        field=newField(width,height,settings.density,library,field);
         wake();
     }
 
     function canDraw() {
-        return settings.opacity > 0 && !paused && !preference.matches &&
+        return !!field && width>0 && height>0 && settings.opacity > 0 && !paused && !preference.matches &&
             !document.hidden && host.isConnected;
     }
 
@@ -227,6 +508,7 @@
         clearTimeout(timer);
         timer = 0;
         last = 0;
+        fade = 0;
         if (painted) {
             ctx.clearRect(0, 0, width, height);
             painted = false;
@@ -240,21 +522,8 @@
         last = now;
         ctx.clearRect(0, 0, width, height);
         painted = true;
-        for (const column of columns) {
-            column.y += step * column.speed * settings.speed / 100;
-            if (column.y - column.tail.length * 17 > height) column.y = -20 - Math.random() * 300;
-            if (Math.random() < .22) column.tail[Math.floor(Math.random() * column.tail.length)] = randomGlyph();
-            const center = Math.abs(column.x / Math.max(1, width) - .51);
-            const strength = introActive ? .71 : (.06 + Math.min(.20, center * .4)) * settings.opacity / 26;
-            for (let i = 0; i < column.tail.length; i++) {
-                const y = column.y - i * 17;
-                if (y < -17 || y > height + 17) continue;
-                ctx.globalAlpha = strength * (1 - i / column.tail.length) ** 1.65;
-                ctx.fillStyle = i === 0 ? '#A9EBBA' : '#38D363';
-                ctx.fillText(column.tail[i], column.x, y);
-            }
-        }
-        ctx.globalAlpha = 1;
+        fade=Math.max(0,fade-step/.34);
+        renderField(ctx,field,step,settings,introActive?1:fade,ratio);
         wake();
     }
 
@@ -273,12 +542,14 @@
     document.addEventListener('visibilitychange', updateMotion);
     preference.addEventListener('change', updateMotion);
     window.addEventListener('keydown', event => {
+        if(glyphComposing || event.isComposing || event.keyCode===229 || event.getModifierState?.('AltGraph'))return;
         if (event.key === 'Escape' && introActive) finishIntro();
         if (event.code === 'KeyM' && event.ctrlKey && event.altKey && event.shiftKey && !event.repeat) {
+            event.preventDefault();event.stopImmediatePropagation();
             paused = !paused;
             updateMotion();refresh(false,false);
         }
-    });
+    },true);
     if (introActive) introTimer = setTimeout(finishIntro, 1100);
     else intro.remove();
     size();

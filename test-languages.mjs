@@ -8,7 +8,8 @@ function simulate(language, data=new Map(), blocked=false) {
     class Element {
         constructor(tag){Object.assign(this,{tag,style:{},dataset:{},children:[],isConnected:true});nodes.push(this)}
         setAttribute(k,v){this[k]=v}
-        append(...list){this.children.push(...list)}
+        append(...list){for(const n of list)n.parentNode=this;this.children.push(...list)}
+        before(n){n.parentNode=this.parentNode;this.parentNode.children.splice(this.parentNode.children.indexOf(this),0,n)}
         attachShadow(){return new Element('shadow')}
         addEventListener(){}
         remove(){this.isConnected=false}
@@ -45,7 +46,7 @@ for(const [lang,close,pause,resume] of [['en','Close','Pause','Resume'],['zh-CN'
     assert.equal(simulate('de',app.data).select.value,lang);
 }
 const peer=simulate('en');
-peer.events.storage[0]({key:'codex-matrix.language.v1',newValue:'zh-CN'});
+for(const cb of peer.events.storage)cb({key:'codex-matrix.language.v1',newValue:'zh-CN'});
 assert.equal(peer.buttons[0].textContent,'关闭');
 assert.equal(simulate('zh-SG').select.value,'zh-CN');
 assert.equal(simulate('fr-FR').select.value,'en');

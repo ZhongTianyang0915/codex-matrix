@@ -17,11 +17,19 @@ Both previews use a demo page. Actual brightness and font rendering depend on th
 
 ## Live controls
 
+**Choose your characters.** Press **Ctrl + Alt + M**. The default set contains 90 characters, mostly half-width katakana, with numbers, punctuation and A–F. Use **Simplified** and **Traditional** independently to mix in up to 88 Chinese characters. These switches do not change the interface language.
+
+To replace the default set, enter up to 128 distinct characters and select **Apply** or press **Enter**. For example, try `星河雲海月光0123`. Leave both switches off to use only your own characters. To return to the original set without changing the sliders, clear the field, apply it and turn both switches off. Spaces and duplicates are ignored. The list is stored locally and shared between windows on the same origin. Keep private text out of it.
+
+![Character options in the rain control panel](glyph-preview.png)
+
+Each stream lights up fixed positions in sequence. Three sizes and speeds give the rain depth, with a softer center for reading. Narrow windows leave extra space between streams when the set includes wide characters.
+
 At **0% opacity**, the rain clears once and its drawing timer stops. Increasing opacity or resetting the controls resumes it unless the window is hidden, paused or using reduced motion. Other windows sharing these settings follow the change. This does not pause Codex tasks.
 
 Press **Ctrl + Alt + M** to adjust density, speed and opacity. **Esc** closes the panel. Reset restores 100%, 100% and 26%. Pause applies to this window. Sliders sync between windows sharing the same local storage and persist there. Reduced motion takes priority.
 
-In v1.2.0, choose **English**, **简体中文** or **繁體中文** (Traditional Chinese for Taiwan) in the panel's **Language** menu. Changes apply immediately. The starting language follows the language reported by the Codex client and falls back to English. Your selection is stored locally apart from the rain settings and syncs across panels on the same origin. If local storage is unavailable, the selection applies only to the current session. Resetting the rain settings leaves the language selection in place. Some command-line and installer diagnostics may appear in their original languages.
+Choose **English**, **简体中文** or **繁體中文** (Traditional Chinese for Taiwan) in the panel's **Language** menu. Changes apply immediately. The starting language follows the Codex client and falls back to English. Your selection is stored separately and syncs across panels on the same origin. If local storage is unavailable, the selection applies only to the current session. **Reset** restores the default characters and sliders while keeping your language. Some command-line and installer diagnostics may appear in their original languages.
 
 ## Install in one click
 
@@ -68,6 +76,12 @@ The bundled Fusion Pixel Font is the zh-Hant monospaced 12px face converted from
 [〔↗ AI 安装指南〕](AI-INSTALL.md#ai-安装指南)
 
 ### 实时控制
+
+**选择字符。** 按 **Ctrl + Alt + M** 打开面板。默认字库含 90 个字符，以半角片假名为主，搭配数字、符号和 A–F。可分别勾选「简体汉字」和「繁体汉字」，最多混入 88 个汉字。字库选项与界面语言互不影响。
+
+在「自定义字符」中输入最多 128 个不同字符，点击「应用」或按回车即可替换默认字库。例如输入 `星河雲海月光0123`。只想显示自己输入的字符时，请取消两个汉字选项。清空输入框并应用，再取消两个选项，即可恢复原字库且保留滑块设置。空白和重复字符会自动过滤。字库保存在本机，并在同源窗口间同步，请勿输入私人信息。
+
+雨丝从上往下依次点亮固定位置的字符，三种字号和速度形成层次，中央阅读区更暗。使用宽字符时会自动增加最小列距。点击「重置」会同时重置字库和滑块，保留界面语言。
 
 **不透明度调至 0%** 时，字符雨会清空画布并停止绘制计时。调高或重置即可恢复，隐藏、暂停或启用减少动态效果的窗口仍保持停止。共享设置的窗口同步生效，不影响 Codex 任务。
 
