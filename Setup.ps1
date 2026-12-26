@@ -45,7 +45,7 @@ function InstallRuntime($url,$hash,$folder,$binary){
 }
 InstallRuntime 'https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip' '76F238F606250C87C6BEAC75DCCD35EE99070A13490555936ABB6CB64ECCE3D0' "$target\python" 'python.exe'
 InstallRuntime 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc' $target 'node-v24.24.0-win-x64\node.exe'
-foreach($file in 'launch.mjs','matrix-effect.js','restore-theme.py','Start-CodexMatrix.ps1'){
+foreach($file in 'launch.mjs','guard-session.mjs','scroll-guard.js','matrix-effect.js','restore-theme.py','Start-CodexMatrix.ps1'){
     Copy-Item -LiteralPath "$PSScriptRoot\$file" -Destination $target -Force
 }
 $font='fusion-pixel-12px-monospaced-zh_hant.ttf'

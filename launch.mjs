@@ -1,3 +1,4 @@
+import {runGuard,expression as protectedExpression} from './guard-session.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -183,9 +184,7 @@ async function findPage(pipe, match) {
 
 async function install(pipe, sessionId, official = false) {
     let result;
-    const expression = official
-        ? 'location.href.startsWith("app://-/index.html") && (globalThis.__localMatrixSkipIntro=' + (process.env.MATRIX_INTRO !== '1') + ', (' + source + '))'
-        : source;
+    const expression = official ? protectedExpression(source) : source;
     for (let attempt = 0; attempt < 20; attempt++) {
         result = await pipe.call('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
         if (result.result?.value === true) break;
@@ -285,27 +284,6 @@ async function launchCodex(executable, isolated = false) {
             if (consecutive < 3) throw new Error('官方視窗未完成開場轉場（' + state + '）');
         }
         console.log('已套用 Matrix 外觀。');
-        let failures = 0;
-        while (!isolated && pipe.isRunning() && failures < 3) {
-            await delay(1600);
-            if (!pipe.isRunning()) break;
-            try {
-                if (await keepBackground(pipe) !== 'background') {
-                    await pipe.connect();
-                    await install(pipe, undefined, true);
-                }
-                failures = 0;
-            } catch {
-                try {
-                    if (!pipe.isRunning()) break;
-                    await pipe.connect();
-                    await install(pipe, undefined, true);
-                    failures = 0;
-                } catch {
-                    failures++;
-                }
-            }
-        }
     } catch (error) {
         console.error(error.message + '。若程式已開啟，仍可正常操作。');
         process.exitCode = 1;
@@ -323,6 +301,6 @@ async function launchCodex(executable, isolated = false) {
 
 if (process.argv[2] === '--preview') await runPreview(process.argv[3], process.argv[4]);
 else if (process.argv[2] === '--test-codex') await launchCodex(process.argv[3], true);
-else await launchCodex(process.argv[2] || '');
+else await runGuard(process.argv[2] || '',source,process.env.MATRIX_INTRO==='1');
 
 

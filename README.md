@@ -15,6 +15,12 @@ This unofficial theme includes **Restore.cmd** to restore your saved appearance 
 
 Both previews use a demo page. Actual brightness and font rendering depend on the display and app version.
 
+### Scroll protection in every window
+
+Matrix now includes the same reading-position guard as [〔↗ Codex Columns〕](https://github.com/ZhongTianyang0915/codex-columns). After closing a file or browser preview it tries to keep you at the latest reply or return you to the earlier paragraph you were reading. Wheel, touch and navigation keys take priority. This works independently of the rain animation. To run without either feature, quit completely and use the official shortcut.
+
+Positions stay in memory for each window. This unofficial workaround depends on the desktop layout. Replaced conversations and unloaded turns can prevent exact restoration. Run `node test-scroll.mjs` with Edge installed to exercise the simulated layout changes.
+
 ## Live controls
 
 **Choose your characters.** Press **Ctrl + Alt + M**. The default set contains 90 characters, mostly half-width katakana, with numbers, punctuation and A–F. Use **Simplified** and **Traditional** independently to mix in up to 88 Chinese characters. These switches do not change the interface language.
@@ -61,6 +67,8 @@ The launcher reapplies the theme to config.toml. It starts the Store app with a 
 
 ## Source map
 
+- `guard-session.mjs` connects to eligible Codex windows. `scroll-guard.js` tracks reading position. `test-session.mjs` and `test-scroll.mjs` check the launcher and scrolling behavior.
+
 Setup installs dependencies and the shortcut. The launcher locates the Store app. The theme editor checks that unrelated settings stay intact. The session controller attaches the rain effect and can render demo previews. [〔↗ Setup〕](Setup.ps1) · [〔↗ Launcher〕](Start-CodexMatrix.ps1) · [〔↗ Theme editor〕](restore-theme.py) · [〔↗ Session controller〕](launch.mjs) · [〔↗ Rain effect〕](matrix-effect.js)
 
 The bundled Fusion Pixel Font is the zh-Hant monospaced 12px face converted from WOFF2 to TTF. [〔↗ Fusion Pixel Font〕](https://github.com/TakWolf/fusion-pixel-font) · [〔↗ OFL〕](font/OFL.txt) · [〔↗ Upstream notices〕](font/LICENSES)
@@ -68,6 +76,12 @@ The bundled Fusion Pixel Font is the zh-Hant monospaced 12px face converted from
 ---
 
 ## 简体中文
+
+### 每个窗口独立保护阅读位置
+
+Matrix 现在内置与 [〔↗ Codex Columns〕](https://github.com/ZhongTianyang0915/codex-columns) 相同的滚动位置保护。关闭文件或网页预览后，尽量保留最新回复或回到原先阅读的段落。滚轮、触摸和翻页键优先。暂停字符雨时保护仍然有效。如需同时关闭两项功能，请完全退出并从官方入口启动。
+
+每个窗口的阅读位置仅保留在内存中。此功能依赖桌面版的界面结构，会话被替换或旧消息尚未加载时可能无法准确恢复。安装 Edge 后，运行 `node test-scroll.mjs` 可测试模拟的布局变化。
 
 让字符雨落在 Windows 11 版 Codex 的对话窗口里，搭配深绿配色和融合像素字体。动画不会挡住点击或输入。可以只开字符雨，也可以加一段按 Esc 即可跳过的开场动画。
 
