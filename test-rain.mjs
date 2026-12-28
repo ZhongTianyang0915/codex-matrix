@@ -51,3 +51,31 @@ for(const w of [265,416,1140,3840]){
     }
 }
 console.log('PASS default and custom repertoires, anchored cells, depth, opacity, narrow and 4K canvases');
+const wide=repertoire({traditional:true});
+const standard=newField(960,720,100,wide);
+const baseY=standard.streams.map(s=>s.y+s.offset);
+const baseX=standard.streams.map(s=>s.x);
+const small=newField(960,720,100,wide,standard,70);
+const layers=[12,14,16];
+for(const [i,s] of small.streams.entries()){
+    assert.ok(Math.abs(parseFloat(s.font)-layers[s.depth]*.7)<1e-6);
+    assert.ok(Math.abs((s.y+s.offset)*.7-baseY[i])<1e-6,'head position retained');
+    assert.equal(s.x,baseX[i]);
+}
+for(const pct of [50,70,100,125,140,155,200]){
+    const scene=newField(476,776,200,wide,undefined,pct);
+    const scale=pct/100;
+    assert.ok(scene.streams.length>1);
+    assert.ok(scene.streams[1].x-scene.streams[0].x>=18*scale-1e-6);
+    for(const s of scene.streams)s.y=15;
+    strokes=[];
+    renderField(ctx,scene,.05,defaults,0,1.5);
+    for(const s of scene.streams){
+        const drawn=strokes.filter(g=>Math.abs(g.x-s.x)<.5);
+        assert.ok(drawn.length>=2);
+        assert.ok(Math.abs(parseFloat(drawn[0].font)-layers[s.depth]*scale)<1e-6);
+        assert.ok(Math.abs((s.y-15)*scale-s.rate*.05)<1e-6,'size does not change fall velocity');
+        for(let i=1;i<drawn.length;i++)assert.ok(drawn[i-1].y-drawn[i].y>=layers[s.depth]*scale);
+    }
+}
+console.log('PASS 50–200% sizing, CJK spacing, position and speed');

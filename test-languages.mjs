@@ -30,8 +30,34 @@ function simulate(language, data=new Map(), blocked=false) {
     const one=tag=>nodes.find(n=>n.tag===tag);
     const select=one('select');
     assert.ok(select,'Missing language selector');
-    return {one,select,buttons:nodes.filter(n=>n.tag==='button'),events,data};
+    return {one,select,buttons:nodes.filter(n=>n.tag==='button'),events,data,nodes};
 }
+const pref='codex-matrix.rain.v1';
+const legacy={density:126,speed:81,opacity:19};
+const shared=new Map([[pref,JSON.stringify(legacy)]]);
+const original=simulate('zh-HK',shared);
+const range=app=>app.nodes.find(n=>n.id==='size');
+const size=range(original);
+assert.ok(size,'size control must exist');
+assert.deepEqual([size.min,size.max,size.step,size.value].map(Number),[50,200,5,100]);
+assert.equal(shared.get(pref),JSON.stringify(legacy),'no preference write on upgrade');
+size.value=145;size.oninput();
+assert.deepEqual(JSON.parse(shared.get(pref)),{...legacy,size:145});
+assert.equal(range(simulate('en',shared)).value,145);
+for(const [lang,label] of [['en','Rain size'],['zh-CN','字符大小'],['zh-TW','字元大小']]){
+    original.select.value=lang;original.select.onchange();
+    const caption=original.nodes.find(n=>n.htmlFor==='size');
+    assert.equal(caption.children[0].textContent,label);
+    assert.equal(size.value,145);
+}
+for(const [raw,value] of [[0,50],[500,200],[121,120],['200',100],[null,100],[undefined,100]]){
+    for(const cb of original.events.storage)cb({key:pref,newValue:JSON.stringify({...legacy,size:raw})});
+    assert.equal(size.value,value);
+}
+size.value=185;size.oninput();
+original.buttons[1].onclick();
+assert.equal(size.value,100);
+console.log('PASS size bounds, upgrade from three sliders, reload, language, sync and reset');
 const app=simulate('zh-HK');
 assert.equal(app.select.value,'zh-TW');
 assert.equal(app.buttons[0].textContent,'關閉');

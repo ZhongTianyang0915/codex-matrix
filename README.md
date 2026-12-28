@@ -33,7 +33,9 @@ Each stream lights up fixed positions in sequence. Three sizes and speeds give t
 
 At **0% opacity**, the rain clears once and its drawing timer stops. Increasing opacity or resetting the controls resumes it unless the window is hidden, paused or using reduced motion. Other windows sharing these settings follow the change. This does not pause Codex tasks.
 
-Press **Ctrl + Alt + M** to adjust density, speed and opacity. **Esc** closes the panel. Reset restores 100%, 100% and 26%. Pause applies to this window. Sliders sync between windows sharing the same local storage and persist there. Reduced motion takes priority.
+Press **Ctrl + Alt + M** and adjust **Rain size** from 50% to 200% in 5% steps. You can also focus the slider and use the arrow keys. At 100%, the three layers use 12, 14 and 16 CSS pixels. Glyph spacing and the leading glow scale with the letters. A larger size can leave room for fewer streams at high density. The slider leaves the chat text, page zoom and falling speed alone.
+
+Page zoom still scales the whole window. For example, 140% page zoom with 70% rain size gives about the same character height as 100% zoom with 100% rain size. **Esc** closes the panel. Reset restores density, rain size and speed to 100% and opacity to 26%. Pause applies to this window. Sliders sync between windows sharing the same local storage and persist there. Reduced motion takes priority.
 
 Choose **English**, **简体中文** or **繁體中文** (Traditional Chinese for Taiwan) in the panel's **Language** menu. Changes apply immediately. The starting language follows the Codex client and falls back to English. Your selection is stored separately and syncs across panels on the same origin. If local storage is unavailable, the selection applies only to the current session. **Reset** restores the default characters and sliders while keeping your language. Some command-line and installer diagnostics may appear in their original languages.
 
@@ -99,9 +101,11 @@ Matrix 现在内置与 [〔↗ Codex Columns〕](https://github.com/ZhongTianyan
 
 **不透明度调至 0%** 时，字符雨会清空画布并停止绘制计时。调高或重置即可恢复，隐藏、暂停或启用减少动态效果的窗口仍保持停止。共享设置的窗口同步生效，不影响 Codex 任务。
 
-按 **Ctrl + Alt + M** 打开实时面板，调整密度、速度和不透明度。按 **Esc** 关闭。重置会恢复到 100%、100%、26%。滑块设置保存在本机，在共享同一存储的窗口间同步。暂停只影响当前窗口。系统的减少动态效果设置优先。
+按 **Ctrl + Alt + M** 打开面板，拖动 **字符大小**，也可选中滑块后按方向键。范围为 50%–200%，每档 5%。100% 时三层字号分别为 12、14、16 个 CSS 像素。行距和头部光晕随字号缩放。高密度下放大字符时，程序会留出足够的列距，因此同屏雨丝可能减少。正文大小、页面缩放和下落速度保持不变。
 
-v1.2.0 起，可在面板的**语言**菜单中选择 **English**、**简体中文**或**繁體中文**（台湾），切换后立即生效。默认采用 Codex 客户端报告的语言，不支持时使用英文。语言偏好与字符雨设置分开保存在本机，并在同源面板之间同步。如果本机存储不可用，所选语言仅在当前会话中生效。重置字符雨设置会保留语言偏好。部分命令行和安装诊断信息可能仍以原语言显示。
+页面缩放仍会改变整页的显示大小。例如，页面缩放为 140% 时，将字符大小设为 70%，雨字高度接近两项均为 100% 的效果。按 **Esc** 关闭面板。重置会将密度、字符大小和速度恢复到 100%，不透明度恢复到 26%。滑块设置保存在本机，在共享同一存储的窗口间同步。暂停只影响当前窗口。系统的减少动态效果设置优先。
+
+可在面板的**语言**菜单中选择 **English**、**简体中文**或**繁體中文**（台湾），切换后立即生效。默认采用 Codex 客户端报告的语言，不支持时使用英文。语言偏好与字符雨设置分开保存在本机，并在同源面板之间同步。如果本机存储不可用，所选语言仅在当前会话中生效。重置字符雨设置会保留语言偏好。部分命令行和安装诊断信息可能仍以原语言显示。
 
 ### 一键安装
 

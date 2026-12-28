@@ -7,7 +7,8 @@
 
     const host = document.createElement('div');
     host.id = id;
-    host.dataset.rainVersion = '1.3.0';
+    host.dataset.rainVersion = '1.5.0';
+    host.dataset.rainClear = 'full';
     host.setAttribute('aria-hidden', 'true');
     host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden';
     const shadow = host.attachShadow({ mode: 'closed' });
@@ -38,9 +39,9 @@
     const hint = document.createElement('small');
     const langKey='codex-matrix.language.v1';
     const copy={
-        en:{title:'Matrix rain',language:'Language',skip:'Skip',density:'Density',speed:'Speed',opacity:'Opacity',close:'Close',pause:'Pause',resume:'Resume',reset:'Reset',reduced:'Reduced motion is enabled',temporary:'This session only'},
-        'zh-CN':{title:'Matrix 字符雨',language:'语言',skip:'跳过',density:'密度',speed:'速度',opacity:'不透明度',close:'关闭',pause:'暂停',resume:'继续',reset:'重置',reduced:'系统已启用减少动态效果',temporary:'仅本次生效'},
-        'zh-TW':{title:'Matrix 字元雨',language:'語言',skip:'略過',density:'密度',speed:'速度',opacity:'不透明度',close:'關閉',pause:'暫停',resume:'繼續',reset:'重設',reduced:'系統已啟用減少動態效果',temporary:'僅本次有效'}
+        en:{title:'Matrix rain',language:'Language',skip:'Skip',density:'Density',size:'Rain size',speed:'Speed',opacity:'Opacity',close:'Close',pause:'Pause',resume:'Resume',reset:'Reset',reduced:'Reduced motion is enabled',temporary:'This session only'},
+        'zh-CN':{title:'Matrix 字符雨',language:'语言',skip:'跳过',density:'密度',size:'字符大小',speed:'速度',opacity:'不透明度',close:'关闭',pause:'暂停',resume:'继续',reset:'重置',reduced:'系统已启用减少动态效果',temporary:'仅本次生效'},
+        'zh-TW':{title:'Matrix 字元雨',language:'語言',skip:'略過',density:'密度',size:'字元大小',speed:'速度',opacity:'不透明度',close:'關閉',pause:'暫停',resume:'繼續',reset:'重設',reduced:'系統已啟用減少動態效果',temporary:'僅本次有效'}
     };
     const preferred=globalThis.navigator?.language || 'en';
     const fallback=/^zh-(TW|HK|MO|Hant|CHT)\b/i.test(preferred)?'zh-TW':/^zh\b/i.test(preferred)?'zh-CN':'en';
@@ -95,9 +96,13 @@
     ];
     const typeface='"Fusion Pixel 12px Mono zh-Hant", Consolas, monospace';
     const tones=['#26B47F','#39DC87','#56EF93'];
-    function newField(w,h,density,set,old) {
+    function normalizeSize(value) {
+        return Number.isFinite(value) ? Math.min(200, Math.max(50, Math.round(value/5)*5)) : 100;
+    }
+    function newField(w,h,density,set,old,sizePct=100) {
+        const scale=normalizeSize(sizePct)/100;
         const ideal=(w<620?25:22)*100/density;
-        const count=Math.max(1,Math.min(400,Math.floor(w/Math.max(set.wide?18:11,ideal))));
+        const count=Math.max(1,Math.min(400,Math.floor(w/Math.max((set.wide?18:11)*scale,ideal))));
         const gap=w/count;
         const streams=[];
         for(let n=0;n<count;n++) {
@@ -106,7 +111,8 @@
             const edge=Math.abs(lane-.5)*2;
             const depth=prev?.depth ?? (Math.random()<.29?0:Math.random()<.65?1:2);
             const layer=layers[depth];
-            const s=prev || {depth, y:(Math.random()*(h+150)-50)/layer.pitch, offset:Math.random(),
+            const pitch=layer.pitch*scale;
+            const s=prev || {depth, y:(Math.random()*(h+150)-50)/pitch, offset:Math.random(),
                 rate:layer.rate*(.76+Math.random()*.53),light:.80+Math.random()*.20,
                 len:layer.min+Math.floor(Math.random()*layer.span),trail:[]};
             if(!prev || old.set!==set) {
@@ -115,14 +121,17 @@
             }
             s.x=gap*(n+.5);
             s.weight=layer.shine*s.light*(.29+1.38*edge*edge);
-            s.font=layer.px+'px '+typeface;
+            // Maintain head position in CSS pixels while the cell spacing changes.
+            if(prev && prev.pitch!==pitch)s.y=(s.y+s.offset)*prev.pitch/pitch-s.offset;
+            s.pitch=pitch;
+            s.font=Number((layer.px*scale).toFixed(2))+'px '+typeface;
             streams.push(s);
         }
-        return {w,h,streams,set};
+        return {w,h,streams,set,scale,glow:old?.glow};
     }
 
     function renderField(ctx,field,dt,settings,opening,ratio) {
-        const {w,h,streams,set}=field;
+        const {w,h,streams,set,scale}=field;
         if(settings.opacity<=0 || !w || !h)return;
         const snap=n=>Math.round(n*ratio)/ratio;
         ctx.textAlign='center';
@@ -130,9 +139,9 @@
         for(const s of streams) {
             const layer=layers[s.depth];
             const before=Math.floor(s.y);
-            s.y+=dt*s.rate*settings.speed/100;
+            s.y+=dt*s.rate*settings.speed/(100*scale);
             const front=Math.floor(s.y);
-            if((front-s.len)*layer.pitch>h){
+            if((front-s.len)*s.pitch>h){
                 s.y=-1-Math.random()*7;
                 s.rate=layer.rate*(.76+Math.random()*.53);
                 continue;
@@ -154,7 +163,7 @@
             const flash=opening*(.55+.40*layer.shine)*Math.min(1,settings.opacity/26);
             ctx.font=s.font;
             for(let j=0;j<s.len;j++) {
-                const y=snap((front-j+s.offset)*layer.pitch);
+                const y=snap((front-j+s.offset)*s.pitch);
                 if(y<0 || y>=h)continue;
                 const top=Math.min(1,.36+y/118);
                 const bottom=Math.min(1,.38+(h-y)/110);
@@ -179,7 +188,8 @@
                         field.glow=stamp;
                     }
                     ctx.globalAlpha=Math.min(1,(alpha-.15)*1.7);
-                    ctx.drawImage(field.glow,x-12,y-12,24,24);
+                    const radius=12*scale;
+                    ctx.drawImage(field.glow,x-radius,y-radius,radius*2,radius*2);
                 }
                 ctx.fillStyle=leading?'#CCFFE0':j<3?'#80FFB8':tones[s.depth];
                 ctx.globalAlpha=alpha;
@@ -204,12 +214,12 @@
     let last = 0;
     let introTimer = 0;
 
-    // Keep the three numeric settings separate from the UI language.
+    // Keep the numeric settings separate from the UI language.
     const key = 'codex-matrix.rain.v1';
     const defs = [
-        ['density',25,200], ['speed',10,300], ['opacity',0,100]
+        ['density',25,200], ['size',50,200,5], ['speed',10,300], ['opacity',0,100]
     ];
-    const defaults = { density:100, speed:100, opacity:26 };
+    const defaults = { density:100, size:100, speed:100, opacity:26 };
     let settings = {...defaults};
     let previousFocus;
     const controls = document.createElement('div');
@@ -222,7 +232,7 @@
       section{background:linear-gradient(155deg,#0d2119,#08150f 36%);color:#dafbe4;color-scheme:dark;
         border:1px solid #326349;border-radius:14px;box-sizing:border-box;max-height:calc(100vh - 74px);
         overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#326349 transparent;
-        padding:18px;box-shadow:0 10px 40px #0007;font:14px/1.4 "Segoe UI",sans-serif}
+        padding:16px 18px;box-shadow:0 10px 40px #0007;font:14px/1.4 "Segoe UI",sans-serif}
       header,label,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
       header{font-size:17px;font-weight:600;margin-bottom:15px}
       header span{display:flex;align-items:center;gap:9px}
@@ -230,10 +240,16 @@
       header button{background:transparent;font-size:13px}
       :is(input,select,button):focus-visible{outline:2px solid #9cfdc4;outline-offset:3px}
       input[type=range]{display:block;cursor:pointer;box-sizing:border-box}
+      input[type=range]:focus-visible{outline:1px solid #9cfdc4;outline-offset:2px;border-radius:4px}
+      @media(max-height:620px){
+        section{padding:12px 16px}
+        header{margin-bottom:9px}
+        input[type=range]{margin:2px 0 8px}
+      }
       footer{border-top:1px solid #244533;padding-top:12px}
       footer+small{text-align:center;font-size:12px}
       output{color:#81e6aa;font:14px Consolas,monospace}
-      input{width:100%;margin:6px 0 15px;accent-color:#5fe79c}
+      input{width:100%;margin:4px 0 12px;accent-color:#5fe79c}
       select{font:inherit;cursor:pointer;padding:4px 8px;background:#10281c;color:inherit;border:1px solid #366b4d;border-radius:6px} button{cursor:pointer;border:1px solid #366b4d;color:inherit;background:#173624;border-radius:7px;padding:6px 10px}
       button:hover{background:#25583a} small{display:block;color:#a0c9b0;margin-top:12px}
     `);
@@ -260,11 +276,11 @@
     for(const [code,name] of [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文']]){
         el('option',select,name).value=code;
     }
-    const sliders=defs.map(([name,min,max])=>{
+    const sliders=defs.map(([name,min,max,step=1])=>{
         const label=el('label',card),caption=el('span',label),out=el('output',label);
         const field=el('input',card);
-        field.type='range';field.id=name;label.htmlFor=name;field.min=min;field.max=max;
-        field.oninput=()=>{settings[name]=Number(field.value);refresh(true,name==='density')};
+        field.type='range';field.id=name;label.htmlFor=name;field.min=min;field.max=max;field.step=step;
+        field.oninput=()=>{settings[name]=Number(field.value);refresh(true,name==='density'||name==='size')};
         return {field,out,name,caption};
     });
     const footer=el('footer',card);
@@ -443,7 +459,7 @@
         try{options=JSON.parse(data)}catch{}
         for(const [name,lo,hi] of defs){
             const n=options?.[name];
-            settings[name]=Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):defaults[name];
+            settings[name]=name==='size'?normalizeSize(n):Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):defaults[name];
         }
         refresh(false,false);
     }
@@ -451,9 +467,9 @@
     window.addEventListener('storage',e=>{
         if(e.key===langKey){translate(e.newValue);return}
         if(e.key!==key)return;
-        const density=settings.density;
+        const {density,size:oldSize}=settings;
         readOptions(e.newValue);
-        if(density!==settings.density)size();
+        if(density!==settings.density||oldSize!==settings.size)size();
     });
     window.addEventListener('keydown',e=>{
         if(glyphComposing || e.isComposing || e.keyCode===229 || e.getModifierState?.('AltGraph'))return;
@@ -495,7 +511,7 @@
             painted=false;
             ctx.setTransform(ratio,0,0,ratio,0,0);
         }
-        field=newField(width,height,settings.density,library,field);
+        field=newField(width,height,settings.density,library,field,settings.size);
         wake();
     }
 
@@ -510,7 +526,7 @@
         last = 0;
         fade = 0;
         if (painted) {
-            ctx.clearRect(0, 0, width, height);
+            ctx.clearRect(0, 0, width+1, height+1);
             painted = false;
         }
     }
@@ -520,7 +536,7 @@
         if (!canDraw()) return;
         const step = last ? Math.min((now - last) / 1000, .1) : .05;
         last = now;
-        ctx.clearRect(0, 0, width, height);
+        ctx.clearRect(0, 0, width+1, height+1);
         painted = true;
         fade=Math.max(0,fade-step/.34);
         renderField(ctx,field,step,settings,introActive?1:fade,ratio);
