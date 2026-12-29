@@ -19,6 +19,8 @@ Both previews use a demo page. Actual brightness and font rendering depend on th
 
 Matrix now includes the same reading-position guard as [〔↗ Codex Columns〕](https://github.com/ZhongTianyang0915/codex-columns). After closing a file or browser preview it tries to keep you at the latest reply or return you to the earlier paragraph you were reading. Wheel, touch and navigation keys take priority. This works independently of the rain animation. To run without either feature, quit completely and use the official shortcut.
 
+On narrow panes, the composer and conversation can return at different times. The guard waits for their matching IDs and tries to recover the same paragraph when a long reply is rebuilt. Scroll manually to cancel recovery. If a desktop update relaunches Codex without Matrix, save your drafts, quit Codex completely and reopen it with Matrix.
+
 Positions stay in memory for each window. This unofficial workaround depends on the desktop layout. Replaced conversations and unloaded turns can prevent exact restoration. Run `node test-scroll.mjs` with Edge installed to exercise the simulated layout changes.
 
 ## Live controls
@@ -82,6 +84,8 @@ The bundled Fusion Pixel Font is the zh-Hant monospaced 12px face converted from
 ### 每个窗口独立保护阅读位置
 
 Matrix 现在内置与 [〔↗ Codex Columns〕](https://github.com/ZhongTianyang0915/codex-columns) 相同的滚动位置保护。关闭文件或网页预览后，尽量保留最新回复或回到原先阅读的段落。滚轮、触摸和翻页键优先。暂停字符雨时保护仍然有效。如需同时关闭两项功能，请完全退出并从官方入口启动。
+
+在窄栏中，输入框和对话内容可能分批载入。保护程序会等待会话和消息标识匹配，并在长回复重新排版时尝试找回原段落。手动滚动可立即取消恢复。 如果桌面端更新后重新启动时未加载 Matrix，请保存草稿，完全退出 Codex，再通过 Matrix 启动。
 
 每个窗口的阅读位置仅保留在内存中。此功能依赖桌面版的界面结构，会话被替换或旧消息尚未加载时可能无法准确恢复。安装 Edge 后，运行 `node test-scroll.mjs` 可测试模拟的布局变化。
 
